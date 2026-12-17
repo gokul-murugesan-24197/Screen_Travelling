@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Screen travelling</title>
-<meta name="claude:search" content="A festive Christmas web page where Santa's sleigh and reindeer fly across ten office monitors one screen at a time, looping forever. A play button starts the background song; a screen picker shows any one of the ten screens, and a full-screen button fills the display so ten real monitors can each show one part, kept in sync by the clock. Dark winter-night office desk scene with glowing screens, snowfall and garland.">
+<meta name="claude:search" content="A festive Christmas web page where Santa's sleigh and reindeer fly across a row of office monitors (any number, set by a screen-count control) one screen at a time, looping forever. A play button starts the background song; a screen picker shows any one of the twelve screens, and a full-screen button fills the display so twelve real monitors can each show one part, kept in sync by the clock. Dark winter-night office desk scene with glowing screens, snowfall and garland.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Gentium+Book+Plus:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -45,6 +45,11 @@ h1{font:400 clamp(30px,6vw,56px)/1.05 "Rubik Mono One",Impact,sans-serif;margin:
 .fsb{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#0a1430;border-radius:12px}
 .fsb svg{width:18px;height:18px}
 .seg button:focus-visible,.fsb:focus-visible,.exit:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cnt{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:4px 4px 4px 12px}
+.cnt label{font-weight:700;color:#dfe7ff;margin-right:4px}
+.cnt button{width:44px;height:44px;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-weight:700;cursor:pointer}
+.cnt input{width:58px;height:44px;border:0;border-radius:9px;background:#fff;color:#0a1430;font:700 18px/1 inherit;text-align:center}
+.cnt button:focus-visible,.cnt input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .hint{margin:12px auto 0;max-width:60ch;color:#9fb0dc;font-size:14px}
 .exit{display:none;position:fixed;top:14px;right:14px;z-index:60;width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;opacity:0;transition:opacity .3s}
 .exit svg{width:20px;height:20px}
@@ -60,13 +65,17 @@ body.fs.awake .exit{opacity:1}
     <span class="eq" aria-hidden="true"><b></b><b></b><b></b></span>
   </button>
   <div class="ctl">
+    <div class="cnt"><label for="cnt">Screens</label>
+      <button type="button" id="dec" aria-label="Fewer screens">−</button>
+      <input id="cnt" type="number" min="1" max="30" value="12" inputmode="numeric">
+      <button type="button" id="inc" aria-label="More screens">+</button></div>
     <div class="seg" id="seg" role="group" aria-label="Select screen"></div>
     <button class="fsb" id="fsb" type="button">
       <svg viewBox="0 0 20 20"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       Full screen
     </button>
   </div>
-  <p class="hint">Running it on real monitors? Open this page on each computer, pick its screen number, then press Full screen. The sleigh follows the clock, so all ten stay in step.</p>
+  <p class="hint">Running it on real monitors? Set the screen count, then open this page on each computer, pick its screen number, then press Full screen. The sleigh follows the clock, so they all stay in step.</p>
 </header>
 <button class="exit" id="exit" type="button" aria-label="Exit full screen">
   <svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
@@ -75,10 +84,8 @@ body.fs.awake .exit{opacity:1}
 <style>
 .office{position:relative;padding:34px 16px 0;background:linear-gradient(#0a1430 0%,#13224a 100%)}
 .wall{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 160px,rgba(255,255,255,.03) 160px 162px)}
-.row{position:relative;max-width:1600px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px 10px;align-items:end}
-@media(min-width:1500px){.row{grid-template-columns:repeat(10,minmax(0,1fr));gap:10px 8px}}
-@media(max-width:760px){.row{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 8px}}
-body.fs .row:not(.solo){grid-template-columns:repeat(5,minmax(0,1fr));gap:3vw 1.2vw}
+.row{position:relative;max-width:1600px;margin:0 auto;display:grid;gap:26px 10px;align-items:end}
+body.fs .row:not(.solo){gap:3vw 1.2vw}
 .mon{display:flex;flex-direction:column;align-items:center}
 .bez{width:100%;padding:5px 5px 9px;background:#151820;border-radius:6px;box-shadow:0 0 0 1px #2b3040,0 12px 30px rgba(0,0,0,.5),0 0 40px rgba(120,170,255,.18);position:relative}
 .bez::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:3px;margin-left:-2px;border-radius:2px;background:#4fdc7a}
@@ -121,30 +128,37 @@ body.fs.idle{cursor:none}
 
 <script>
 {
-const N=10,VW=320,VH=180,WW=N*VW;
+const VW=320,VH=180,MAXN=30,PAL=['#e9503f','#4a8fe0','#e86aa6','#3fbfa6','#f2b632','#9b5fd6','#f07a3a'];
+let N=12,WW=N*VW,LOOP=21,SPAN=WW+640;
 const row=document.getElementById('row');
-row.innerHTML=Array.from({length:N},(_,i)=>`<div class="mon" data-i="${i}"><div class="bez"><canvas id="s${i}" aria-label="Screen ${i+1}"></canvas></div><div class="neck"></div><div class="foot"></div></div>`).join('');
 const cols=['#ff4d4d','#ffcf5a','#4fdc7a','#5ab8ff','#ff7ad9'];
 document.getElementById('bulbs').innerHTML=Array.from({length:24},(_,i)=>`<i style="--c:${cols[i%5]};--d:${(i%7)*.2}s"></i>`).join('');
-
-const cvs=[...Array(N)].map((_,i)=>document.getElementById('s'+i));
-const ctxs=cvs.map(c=>c.getContext('2d'));
-let dpr=1;
+let cvs=[],ctxs=[],dpr=1;
 function size(){dpr=Math.min(2,window.devicePixelRatio||1);cvs.forEach(c=>{const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)})}
-const ro=new ResizeObserver(size);ro.observe(row);size();
-
 let seed=11;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
 const hash=k=>{const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-const stars=[...Array(Math.round(WW/12))].map(()=>({x:rnd()*WW,y:rnd()*62,r:rnd()*1+.4,p:rnd()*6,big:rnd()<.12}));
-const far=[...Array(Math.round(WW/45))].map((_,i)=>({x:i*45+rnd()*30,h:34+rnd()*26,w:44+rnd()*30}));
-const near=[...Array(Math.round(WW/70))].map((_,i)=>({x:i*70+rnd()*40,h:40+rnd()*30,w:56+rnd()*30}));
-const houses=[...Array(N*2)].map((_,i)=>({x:i*VW/2+50+rnd()*90,w:30+rnd()*14,h:20+rnd()*8,c:['#e9503f','#4a8fe0','#e86aa6','#3fbfa6','#f2b632','#9b5fd6','#f07a3a'][i%7],ph:rnd()*6}));
-const backs=[...Array(N*6)].map((_,i)=>({x:i*VW/6+rnd()*40,w:28+rnd()*12,h:18+rnd()*8,c:['#e9503f','#4a8fe0','#e86aa6','#3fbfa6','#f2b632','#9b5fd6','#f07a3a'][(i+3)%7],ph:rnd()*6,s:.42+rnd()*.12}));
-const tiny=[...Array(N*14)].map(()=>({x:rnd()*WW,d:rnd()*4,s:.28+rnd()*.12}));
-const trees=[...Array(N*8)].map(()=>({x:rnd()*WW,d:2+rnd()*10,s:.45+rnd()*.3,lit:rnd()<.3}));
-const fronts=[...Array(N*3)].map(()=>({x:rnd()*WW,d:4+rnd()*12,s:.7+rnd()*.4,lit:rnd()<.5}));
-const snowmen=[1,4,7,9].filter(i=>i<N).map(i=>({x:i*VW+60+hash(i)*200,ph:i}));
-const flakes=[...Array(Math.round(WW/7))].map(()=>({x:rnd()*WW,y:rnd()*VH,r:rnd()*1.5+.4,v:7+rnd()*12,w:rnd()*6}));
+let stars,houses,backs,tiny,trees,fronts,snowmen,flakes;
+function build(n){
+  N=n;WW=N*VW;LOOP=Math.max(4,1.75*N);SPAN=WW+640;seed=11;
+  row.innerHTML=Array.from({length:N},(_,i)=>`<div class="mon" data-i="${i}"><div class="bez"><canvas id="s${i}" aria-label="Screen ${i+1}"></canvas></div><div class="neck"></div><div class="foot"></div></div>`).join('');
+  cvs=[...Array(N)].map((_,i)=>document.getElementById('s'+i));ctxs=cvs.map(c=>c.getContext('2d'));
+  stars=[...Array(Math.round(WW/12))].map(()=>({x:rnd()*WW,y:rnd()*62,r:rnd()*1+.4,p:rnd()*6,big:rnd()<.12}));
+  houses=[...Array(N*2)].map((_,i)=>({x:i*VW/2+50+rnd()*90,w:30+rnd()*14,h:20+rnd()*8,c:PAL[i%7],ph:rnd()*6}));
+  backs=[...Array(N*6)].map((_,i)=>({x:i*VW/6+rnd()*40,w:28+rnd()*12,h:18+rnd()*8,c:PAL[(i+3)%7],ph:rnd()*6,s:.42+rnd()*.12}));
+  tiny=[...Array(N*14)].map(()=>({x:rnd()*WW,d:rnd()*4,s:.28+rnd()*.12}));
+  trees=[...Array(N*8)].map(()=>({x:rnd()*WW,d:2+rnd()*10,s:.45+rnd()*.3,lit:rnd()<.3}));
+  fronts=[...Array(N*3)].map(()=>({x:rnd()*WW,d:4+rnd()*12,s:.7+rnd()*.4,lit:rnd()<.5}));
+  snowmen=[...Array(N)].map((_,i)=>i).filter(i=>i%3===1||(N===1&&i===0)).map(i=>({x:i*VW+60+hash(i)*200,ph:i}));
+  flakes=[...Array(Math.round(WW/7))].map(()=>({x:rnd()*WW,y:rnd()*VH,r:rnd()*1.5+.4,v:7+rnd()*12,w:rnd()*6}));
+  layout();size();
+}
+function layout(){
+  if(row.classList.contains('solo')){row.style.gridTemplateColumns='';return}
+  const W=document.body.classList.contains('fs')?innerWidth:Math.min(row.parentElement.clientWidth-32,1600);
+  let c=Math.max(1,Math.min(N,Math.floor(W/150)));const r=Math.ceil(N/c);c=Math.ceil(N/r);
+  row.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;
+}
+const ro=new ResizeObserver(()=>{layout();size()});ro.observe(row.parentElement);
 const hill=(x,a,f,o)=>a*Math.sin(x*f+o)+a*.5*Math.sin(x*f*2.3+o*1.7);
 const GROUND=148;
 
@@ -362,7 +376,7 @@ function santaSleigh(c,t){
   c.lineWidth=3;c.beginPath();c.moveTo(-30,16);c.lineTo(-30,26);c.moveTo(6,16);c.lineTo(6,26);c.stroke();
 }
 
-const clouds=[...Array(N*2)].map((_,i)=>({x:i*VW/2+hash(i+40)*120,y:30+hash(i+70)*30,s:.7+hash(i+90)*.6}));
+const clouds=[...Array(MAXN*2)].map((_,i)=>({x:i*VW/2+hash(i+40)*120,y:30+hash(i+70)*30,s:.7+hash(i+90)*.6}));
 function cloud(c,x,y,s){
   c.save();c.translate(x,y);c.scale(s,s);
   [[-16,4,10],[-4,-2,13],[11,1,11],[22,6,8],[3,7,12]].forEach(([a,b,r])=>blob(c,a,b,r,r*.85,'rgba(240,246,255,.95)','rgba(150,175,235,.85)'));
@@ -372,7 +386,7 @@ function drawClouds(c,x0,t){for(const cl of clouds){let x=((cl.x+t*4)%WW+WW)%WW;
 function gift(c,x,y,rot,col){c.save();c.translate(x,y);c.rotate(rot);c.fillStyle=col;c.fillRect(-4,-4,8,8);c.fillStyle='#ffcf5a';c.fillRect(-1,-4,2,8);c.fillRect(-4,-1,8,2);c.beginPath();c.ellipse(-2,-5,2,1.3,0,0,7);c.ellipse(2,-5,2,1.3,0,0,7);c.fill();c.restore()}
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LOOP=18,SPAN=WW+640,SC=1.2;
+const SC=1.2;
 const pos=t=>{const p=((t%LOOP)+LOOP)%LOOP/LOOP;return [-260+p*SPAN,100+Math.sin(p*Math.PI*N)*7]};
 function frame(){
   const t=reduce?4:(Date.now()%3600000)/1000;
@@ -413,29 +427,47 @@ requestAnimationFrame(frame);
 // screen select + full screen
 const seg=document.getElementById('seg'),fsb=document.getElementById('fsb'),exitB=document.getElementById('exit');
 let sel=-1;
-seg.innerHTML=`<button type="button" data-k="-1">All screens</button>`+Array.from({length:N},(_,i)=>`<button type="button" data-k="${i}" aria-label="Screen ${i+1}">${i+1}</button>`).join('');
+const cnt=document.getElementById('cnt');
+function segs(){seg.innerHTML=`<button type="button" data-k="-1">All screens</button>`+Array.from({length:N},(_,i)=>`<button type="button" data-k="${i}" aria-label="Screen ${i+1}">${i+1}</button>`).join('')}
+function setHash(){const h='#screens-'+N+(sel>=0?'-show-'+(sel+1):'');if(location.hash!==h){try{history.replaceState(null,'',h)}catch(e){location.hash=h}}}
+function setCount(n,push){
+  n=Math.max(1,Math.min(MAXN,Math.round(+n)||12));
+  if(n!==N||!cvs.length)build(n);
+  cnt.value=n;segs();
+  try{localStorage.setItem('xmasScreens',n)}catch(e){}
+  pick(sel<n?sel:-1,push);
+}
 function pick(k,push){
   sel=k;
   seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k));
   row.classList.toggle('solo',k>=0);
   row.querySelectorAll('.mon').forEach(m=>m.classList.toggle('sel',+m.dataset.i===k));
-  if(push){const h=k>=0?'#screen-'+(k+1):'';if(location.hash!==h){try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){location.hash=h}}}
-  requestAnimationFrame(size);
+  if(push)setHash();
+  layout();requestAnimationFrame(size);
 }
 seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.k,true)});
-function fromHash(){const m=/^#screen-(10|[1-9])$/.exec(location.hash);pick(m?m[1]-1:-1,false)}
+function fromHash(){
+  let m=/^#screens-(\d+)(?:-show-(\d+))?$/.exec(location.hash),n,k=-1;
+  if(m){n=+m[1];k=m[2]?m[2]-1:-1}
+  else{m=/^#screen-(\d+)$/.exec(location.hash);if(m)k=m[1]-1;let st=null;try{st=localStorage.getItem('xmasScreens')}catch(e){}n=st?+st:12}
+  sel=k;setCount(n,false);if(k>=N)pick(-1,false);
+}
 addEventListener('hashchange',fromHash);fromHash();
+document.getElementById('dec').addEventListener('click',()=>setCount(N-1,true));
+document.getElementById('inc').addEventListener('click',()=>setCount(N+1,true));
+cnt.addEventListener('change',()=>setCount(cnt.value,true));
+cnt.addEventListener('keydown',e=>{if(e.key==='Enter')setCount(cnt.value,true)});
 
 let idleT;
 function wake(){document.body.classList.add('awake');document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{document.body.classList.remove('awake');document.body.classList.add('idle')},2500)}
 function enterFs(){
-  document.body.classList.add('fs');wake();
+  document.body.classList.add('fs');wake();layout();
   const el=document.documentElement;
   try{const r=el.requestFullscreen?el.requestFullscreen():el.webkitRequestFullscreen?.();r?.catch?.(()=>{})}catch(e){}
   requestAnimationFrame(size);
 }
 function exitFs(){
-  document.body.classList.remove('fs','awake','idle');
+  document.body.classList.remove('fs','awake','idle');layout();
   try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen()}catch(e){}
   requestAnimationFrame(size);
 }
@@ -445,8 +477,8 @@ addEventListener('pointermove',()=>{if(document.body.classList.contains('fs'))wa
 addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.body.classList.contains('fs'))exitFs();
   if(e.target.closest('input,textarea'))return;
-  if(/^[1-9]$/.test(e.key))pick(+e.key-1,true);
-  if(e.key==='0')pick(9,true);
+  const km={'0':9,'-':10,'=':11}[e.key]??(/^[1-9]$/.test(e.key)?+e.key-1:null);
+  if(km!==null&&km<N)pick(km,true);
   if(e.key==='a')pick(-1,true);
   if(e.key==='f')document.body.classList.contains('fs')?exitFs():enterFs();
 });
